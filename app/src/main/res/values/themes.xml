@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="saki_background">#121212</color>
+    <color name="saki_accent">#10B981</color>
+    <style name="Theme.Saki" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/saki_background</item>
+        <item name="android:statusBarColor">@color/saki_background</item>
+        <item name="android:navigationBarColor">@color/saki_background</item>
+    </style>
+</resources>

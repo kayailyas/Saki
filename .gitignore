@@ -1,0 +1,22 @@
+# Gradle / derleme çıktıları
+.gradle/
+.kotlin/
+build/
+/app/build/
+captures/
+*.apk
+*.aab
+
+# Yerel ortam (SDK yolu vb.)
+local.properties
+
+# IDE
+.idea/
+*.iml
+
+# JVM çökme / yeniden oynatma günlükleri
+hs_err_pid*.log
+replay_pid*.log
+
+# Yanlışlıkla oluşan boş dosya
+/0

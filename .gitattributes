@@ -1,0 +1,5 @@
+* text=auto
+# Unix betiği CRLF ile bozulur; Windows betiği CRLF kalmalı.
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
