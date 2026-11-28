@@ -2,6 +2,7 @@ package com.yazboz.sakiplayer.playback
 
 import android.content.Context
 import android.net.Uri
+import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import com.yazboz.sakiplayer.R
@@ -194,6 +195,7 @@ internal class AutoLibrary(private val context: Context) {
                 subtitle = null,
                 mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS,
                 playable = false,
+                browsableChildrenStyle = CONTENT_STYLE_GRID,
             )
             mediaId == ALBUMS_ID -> folderItem(
                 id = ALBUMS_ID,
@@ -201,6 +203,7 @@ internal class AutoLibrary(private val context: Context) {
                 subtitle = null,
                 mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS,
                 playable = false,
+                browsableChildrenStyle = CONTENT_STYLE_GRID,
             )
             mediaId == PLAYLISTS_ID -> folderItem(
                 id = PLAYLISTS_ID,
@@ -208,6 +211,7 @@ internal class AutoLibrary(private val context: Context) {
                 subtitle = null,
                 mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS,
                 playable = false,
+                browsableChildrenStyle = CONTENT_STYLE_GRID,
             )
             mediaId == FAVORITES_ID -> {
                 val tracks = containerTracks(FAVORITES_ID)
@@ -372,6 +376,7 @@ internal class AutoLibrary(private val context: Context) {
         mediaType: Int,
         playable: Boolean,
         artworkUri: Uri? = null,
+        browsableChildrenStyle: Int? = null,
     ): MediaItem {
         val metadata = MediaMetadata.Builder()
             .setTitle(title)
@@ -381,6 +386,14 @@ internal class AutoLibrary(private val context: Context) {
             .apply {
                 if (subtitle != null) setSubtitle(subtitle)
                 if (artworkUri != null) setArtworkUri(artworkUri)
+                if (browsableChildrenStyle != null) {
+                    // Android Auto bu ipucunu klasörün alt klasörlerine (sanatçı/albüm/liste) uygular.
+                    setExtras(
+                        Bundle().apply {
+                            putInt(CONTENT_STYLE_BROWSABLE_HINT, browsableChildrenStyle)
+                        },
+                    )
+                }
             }
             .build()
         return MediaItem.Builder()
@@ -425,5 +438,10 @@ internal class AutoLibrary(private val context: Context) {
         const val ARTIST_PREFIX = "artist:"
         const val ALBUM_PREFIX = "album:"
         const val PLAYLIST_PREFIX = "playlist:"
+
+        // Android Auto içerik stili ipucu (androidx.media.utils.MediaConstants ile aynı anahtar/değer).
+        private const val CONTENT_STYLE_BROWSABLE_HINT =
+            "android.media.browse.CONTENT_STYLE_BROWSABLE_HINT"
+        private const val CONTENT_STYLE_GRID = 2
     }
 }
