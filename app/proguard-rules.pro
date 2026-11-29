@@ -1,6 +1,11 @@
-﻿# Keep Media3 service and session API surface
--keep class androidx.media3.** { *; }
--dontwarn androidx.media3.**
+﻿# Saki release (R8) kuralları.
+#
+# Media3, Room, Coil ve Compose kendi "consumer" R8 kurallarını AAR içinde
+# taşır; burada geniş `-keep` kuralları gerekmez. Eskiden duran
+# `-keep class androidx.media3.** { *; }` tüm Media3'ü budamadan tutuyordu.
+#
+# Manifest'te adı geçen sınıflar (PlaybackService, SakiWidgetProvider,
+# MainActivity) AGP tarafından otomatik korunur.
 
-# Keep Room entities
--keep class com.yazboz.sakiplayer.data.db.** { *; }
+# Kotlin meta verisi olmadan derlenen eski bağımlılıkların uyarılarını sustur.
+-dontwarn org.jetbrains.annotations.**

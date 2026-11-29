@@ -10,6 +10,11 @@ captures/
 # Yerel ortam (SDK yolu vb.)
 local.properties
 
+# Release imza anahtarı ve parolaları — asla depoya girmemeli
+keystore.properties
+*.jks
+*.keystore
+
 # IDE
 .idea/
 *.iml
