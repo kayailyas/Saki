@@ -11,6 +11,7 @@ import android.os.SystemClock
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -28,6 +29,8 @@ import com.yazboz.sakiplayer.R
 import com.yazboz.sakiplayer.SakiApplication
 import com.yazboz.sakiplayer.data.PlaybackStateStore
 import com.yazboz.sakiplayer.data.Track
+import com.yazboz.sakiplayer.widget.SakiWidgetProvider
+import com.yazboz.sakiplayer.widget.WidgetState
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -147,13 +150,24 @@ class PlaybackService : MediaLibraryService() {
             (application as SakiApplication).container.equalizerRepository.settings
                 .collect { equalizerController.update(it) }
         }
+        // Kütüphane geç yüklenirse widget kapağı (albumId) sonradan tamamlansın.
+        mainScope.launch { repository.library.collect { publishWidget(player) } }
 
         player.addListener(object : Player.Listener {
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
                 equalizerController.setAudioSessionId(audioSessionId)
             }
 
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                publishWidget(player)
+            }
+
+            override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+                publishWidget(player)
+            }
+
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                publishWidget(player)
                 if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) return
                 // "Şarkı bitince dur" seçiliyse yeni şarkı başlamadan duraklat.
                 if (sleepAtTrackEnd) {
@@ -372,6 +386,30 @@ class PlaybackService : MediaLibraryService() {
             .build()
     }
 
+    /**
+     * Ana ekran widget'ını günceller. Başlık/sanatçı/albüm kütüphaneden
+     * (kapak için albumId gerekir), kütüphane henüz yoksa MediaItem
+     * metadata'sından alınır.
+     */
+    private fun publishWidget(player: Player) {
+        val item = player.currentMediaItem
+        val trackId = item?.mediaId?.toLongOrNull()
+        val track = trackId?.let { id ->
+            (application as SakiApplication).container.libraryRepository.library.value
+                .tracks.firstOrNull { it.id == id }
+        }
+        val metadata = player.mediaMetadata
+        SakiWidgetProvider.publish(
+            this,
+            WidgetState(
+                title = track?.title ?: metadata.title?.toString().orEmpty(),
+                artist = track?.artist ?: metadata.artist?.toString().orEmpty(),
+                albumId = track?.albumId ?: -1L,
+                isPlaying = player.isPlaying,
+            ),
+        )
+    }
+
     /** Tarayıcının son görüntülediği kapsayıcı/arama listesinin şarkıları. */
     private fun contextTracksFor(controller: MediaSession.ControllerInfo): List<Track> {
         val context = browseContext[controller.packageName] ?: return emptyList()
@@ -454,6 +492,8 @@ class PlaybackService : MediaLibraryService() {
         mainScope.cancel()
         equalizerController.release()
         SleepTimerState.clear()
+        // Servis kapanınca widget "duraklatıldı" görünsün (son şarkı kalır).
+        SakiWidgetProvider.markStopped(this)
         mediaSession?.run {
             player.release()
             release()

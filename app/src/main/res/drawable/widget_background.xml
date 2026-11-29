@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget yüzeyi: tema paletindeki kart rengi (#222228), yuvarlak köşe. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FF222228" />
+    <corners android:radius="20dp" />
+</shape>

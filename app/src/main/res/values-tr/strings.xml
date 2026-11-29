@@ -98,4 +98,6 @@
     <string name="sort_date_added">Son eklenen</string>
     <string name="sort_duration">Süre</string>
     <string name="remove_from_queue">Sıradan çıkar</string>
+    <string name="widget_nothing_playing">Çalan şarkı yok</string>
+    <string name="widget_description">Çalan şarkı; oynat, duraklat ve atlama düğmeleri</string>
 </resources>

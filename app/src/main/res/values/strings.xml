@@ -99,4 +99,6 @@
     <string name="sort_date_added">Recently added</string>
     <string name="sort_duration">Duration</string>
     <string name="remove_from_queue">Remove from queue</string>
+    <string name="widget_nothing_playing">Nothing playing</string>
+    <string name="widget_description">Now playing with play, pause and skip controls</string>
 </resources>
