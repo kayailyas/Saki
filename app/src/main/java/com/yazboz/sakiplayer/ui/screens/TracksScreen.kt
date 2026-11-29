@@ -15,8 +15,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +42,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yazboz.sakiplayer.R
+import com.yazboz.sakiplayer.data.SettingsPrefs
 import com.yazboz.sakiplayer.data.Track
+import com.yazboz.sakiplayer.data.TrackSort
+import com.yazboz.sakiplayer.data.sortedFor
 import com.yazboz.sakiplayer.data.topLevelChildDirs
 import com.yazboz.sakiplayer.ui.SakiViewModel
 import com.yazboz.sakiplayer.ui.components.AddToPlaylistDialog
@@ -109,15 +116,19 @@ fun TracksScreen(
     var playlistDialogTrack by remember { mutableStateOf<Track?>(null) }
     val playlists by viewModel.playlists.collectAsState()
 
+    // Sıralama tercihi kalıcıdır (saki_prefs → track_sort).
+    var sort by remember { mutableStateOf(SettingsPrefs.getTrackSort(context)) }
+    var sortMenuOpen by remember { mutableStateOf(false) }
+
     val folders = remember(tracks, scanFolders) {
         if (scanFolders.isNotEmpty()) selectedFolderGroups(tracks, scanFolders)
         else topLevelFolderGroups(tracks)
     }
-    val searchResults = remember(tracks, query) {
+    val searchResults = remember(tracks, query, sort) {
         tracks.filter {
             it.title.contains(query, ignoreCase = true) ||
                 it.artist.contains(query, ignoreCase = true)
-        }
+        }.sortedFor(sort)
     }
 
     // Klasör gezinirken sistem geri tuşu bir üst klasöre döner.
@@ -134,22 +145,56 @@ fun TracksScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        TextField(
-            value = query,
-            onValueChange = { query = it },
-            placeholder = { Text(stringResource(R.string.search_hint)) },
-            singleLine = true,
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                cursorColor = MaterialTheme.colorScheme.primary,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-            ),
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-        )
+                .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text(stringResource(R.string.search_hint)) },
+                singleLine = true,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    cursorColor = MaterialTheme.colorScheme.primary,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                ),
+                modifier = Modifier.weight(1f),
+            )
+            Box {
+                IconButton(onClick = { sortMenuOpen = true }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Sort,
+                        contentDescription = stringResource(R.string.sort),
+                    )
+                }
+                DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
+                    TrackSort.entries.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(option.labelRes())) },
+                            trailingIcon = {
+                                if (option == sort) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Check,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            },
+                            onClick = {
+                                sort = option
+                                SettingsPrefs.setTrackSort(context, option)
+                                sortMenuOpen = false
+                            },
+                        )
+                    }
+                }
+            }
+        }
 
         when {
             query.isNotBlank() -> TrackList(
@@ -162,7 +207,8 @@ fun TracksScreen(
             folderStack.isNotEmpty() -> {
                 val current = folderStack.last()
                 // Bu klasörün altındaki her şey (alt klasörler dahil)...
-                val allUnder = tracks.filter { it.path.startsWith("$current/") }
+                // Sıralama "Tümünü çal" sırasını da belirler.
+                val allUnder = tracks.filter { it.path.startsWith("$current/") }.sortedFor(sort)
                 // ...ve birinci seviye alt klasörler.
                 val subFolders = allUnder.map { it.path.substringBeforeLast('/') }
                     .filter { it != current }
@@ -323,6 +369,13 @@ private fun TrackList(
             )
         }
     }
+}
+
+private fun TrackSort.labelRes(): Int = when (this) {
+    TrackSort.TITLE -> R.string.sort_title
+    TrackSort.ARTIST -> R.string.sort_artist
+    TrackSort.DATE_ADDED -> R.string.sort_date_added
+    TrackSort.DURATION -> R.string.sort_duration
 }
 
 /** Klasör satırı: ikon + klasör adı + şarkı sayısı. */

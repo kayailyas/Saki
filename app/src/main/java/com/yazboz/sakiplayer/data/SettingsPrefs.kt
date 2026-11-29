@@ -41,6 +41,16 @@ object SettingsPrefs {
         prefs(context).edit().putBoolean(KEY_SHUFFLE_ENABLED, enabled).apply()
     }
 
+    /** Şarkılar sekmesinin sıralama tercihi (bilinmeyen değer = başlık). */
+    fun getTrackSort(context: Context): TrackSort {
+        val raw = prefs(context).getString(KEY_TRACK_SORT, null)
+        return TrackSort.entries.firstOrNull { it.name == raw } ?: TrackSort.TITLE
+    }
+
+    fun setTrackSort(context: Context, sort: TrackSort) {
+        prefs(context).edit().putString(KEY_TRACK_SORT, sort.name).apply()
+    }
+
     /** Ekolayzer varsayılan olarak kapalıdır. */
     fun isEqualizerEnabled(context: Context): Boolean =
         prefs(context).getBoolean(KEY_EQUALIZER_ENABLED, false)
@@ -67,6 +77,7 @@ object SettingsPrefs {
         prefs(context).edit().putString(KEY_EQUALIZER_BANDS, bands.joinToString(",")).apply()
     }
 
+    private const val KEY_TRACK_SORT = "track_sort"
     private const val KEY_EQUALIZER_ENABLED = "equalizer_enabled"
     private const val KEY_EQUALIZER_BANDS = "equalizer_bands"
 }

@@ -300,6 +300,8 @@ fun SakiApp(viewModel: SakiViewModel = viewModel(factory = SakiViewModel.factory
                     onToggleShuffle = viewModel::toggleShuffle,
                     onCycleRepeat = viewModel::cycleRepeat,
                     onPlayUpNext = viewModel::playAt,
+                    onRemoveUpNext = viewModel::removeFromQueue,
+                    onMoveUpNext = viewModel::moveQueueItem,
                     sleepTimerEndAt = sleepTimerEndAt,
                     sleepTimerAtTrackEnd = sleepTimerAtTrackEnd,
                     onSetSleepTimer = viewModel::setSleepTimer,

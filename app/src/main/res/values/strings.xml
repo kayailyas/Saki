@@ -93,4 +93,10 @@
     <string name="eq_preset_vocal">Vocal</string>
     <string name="eq_preset_treble">Treble</string>
     <string name="eq_db">%1$+d dB</string>
+    <string name="sort">Sort</string>
+    <string name="sort_title">Title</string>
+    <string name="sort_artist">Artist</string>
+    <string name="sort_date_added">Recently added</string>
+    <string name="sort_duration">Duration</string>
+    <string name="remove_from_queue">Remove from queue</string>
 </resources>

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Lyrics
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
@@ -65,6 +66,7 @@ import com.yazboz.sakiplayer.R
 import com.yazboz.sakiplayer.data.LyricsState
 import com.yazboz.sakiplayer.playback.PlaybackService
 import com.yazboz.sakiplayer.playback.PlayerState
+import com.yazboz.sakiplayer.playback.UpNextEntry
 import com.yazboz.sakiplayer.ui.components.AlbumArt
 import com.yazboz.sakiplayer.ui.components.formatDuration
 import com.yazboz.sakiplayer.ui.theme.SakiTextSecondary
@@ -87,6 +89,8 @@ fun NowPlayingScreen(
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
     onPlayUpNext: (Int) -> Unit,
+    onRemoveUpNext: (Int) -> Unit,
+    onMoveUpNext: (from: Int, to: Int) -> Unit,
     sleepTimerEndAt: Long,
     sleepTimerAtTrackEnd: Boolean,
     onSetSleepTimer: (Int) -> Unit,
@@ -298,29 +302,18 @@ fun NowPlayingScreen(
                     }
                 }
                 if (upNextExpanded) {
-                    state.upNext.forEach { entry ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onPlayUpNext(entry.queueIndex) }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                    ) {
-                        Text(
-                            text = entry.track.title,
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = entry.track.artist.ifEmpty { stringResource(R.string.unknown_artist) },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = SakiTextSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                    state.upNext.forEachIndexed { position, entry ->
+                        UpNextRow(
+                            entry = entry,
+                            // İlk satır çalan şarkının önüne geçemez; son şarkı aşağı inemez.
+                            canMoveUp = position > 0,
+                            canMoveDown = entry.queueIndex < state.queueSize - 1,
+                            onPlay = { onPlayUpNext(entry.queueIndex) },
+                            onRemove = { onRemoveUpNext(entry.queueIndex) },
+                            onMove = { delta -> onMoveUpNext(entry.queueIndex, entry.queueIndex + delta) },
                         )
                     }
                 }
-            }
         }
         }
 
@@ -370,6 +363,85 @@ fun NowPlayingScreen(
                         modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
                     )
                     LyricsState.Loading -> Unit
+                }
+            }
+        }
+    }
+}
+
+/**
+ * "Sıradaki" kartındaki satır: dokununca o şarkıya atlar; üç nokta menüsünde
+ * sıradan çıkar / yukarı taşı / aşağı taşı.
+ */
+@Composable
+private fun UpNextRow(
+    entry: UpNextEntry,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onPlay: () -> Unit,
+    onRemove: () -> Unit,
+    onMove: (delta: Int) -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onPlay)
+            .padding(start = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(vertical = 8.dp),
+        ) {
+            Text(
+                text = entry.track.title,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = entry.track.artist.ifEmpty { stringResource(R.string.unknown_artist) },
+                style = MaterialTheme.typography.bodySmall,
+                color = SakiTextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Box {
+            IconButton(onClick = { menuOpen = true }) {
+                Icon(
+                    imageVector = Icons.Filled.MoreVert,
+                    contentDescription = stringResource(R.string.more_options),
+                    tint = SakiTextSecondary,
+                )
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.remove_from_queue)) },
+                    onClick = {
+                        menuOpen = false
+                        onRemove()
+                    },
+                )
+                if (canMoveUp) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.move_up)) },
+                        onClick = {
+                            menuOpen = false
+                            onMove(-1)
+                        },
+                    )
+                }
+                if (canMoveDown) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.move_down)) },
+                        onClick = {
+                            menuOpen = false
+                            onMove(1)
+                        },
+                    )
                 }
             }
         }

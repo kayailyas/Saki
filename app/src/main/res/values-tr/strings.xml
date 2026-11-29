@@ -92,4 +92,10 @@
     <string name="eq_preset_vocal">Vokal</string>
     <string name="eq_preset_treble">Tiz</string>
     <string name="eq_db">%1$+d dB</string>
+    <string name="sort">Sırala</string>
+    <string name="sort_title">Başlık</string>
+    <string name="sort_artist">Sanatçı</string>
+    <string name="sort_date_added">Son eklenen</string>
+    <string name="sort_duration">Süre</string>
+    <string name="remove_from_queue">Sıradan çıkar</string>
 </resources>

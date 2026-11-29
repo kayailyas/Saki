@@ -161,6 +161,28 @@ class SakiViewModel(
     }
 
     /**
+     * "Sıradaki" listesinden şarkı çıkarır. Orijinal sıradan da bir kez
+     * silinir; yoksa karıştırma kapatılınca çıkarılan şarkı geri gelirdi.
+     */
+    fun removeFromQueue(queueIndex: Int) {
+        val id = player.removeQueueItem(queueIndex) ?: return
+        val index = activeQueue.indexOfFirst { it.id == id }
+        if (index >= 0) activeQueue = activeQueue.toMutableList().apply { removeAt(index) }
+    }
+
+    /**
+     * "Sıradaki" listesinde şarkıyı taşır. Karıştırma kapalıyken oynatıcı
+     * sırası orijinal sıranın kendisidir, o yüzden activeQueue ona eşitlenir;
+     * açıkken orijinal sıraya dokunulmaz.
+     */
+    fun moveQueueItem(from: Int, to: Int) {
+        if (!player.moveQueueItem(from, to)) return
+        if (!playerState.value.shuffleEnabled) {
+            player.queueSnapshot()?.let { activeQueue = it.tracks }
+        }
+    }
+
+    /**
      * Karıştırmayı açar/kapatır. Sıra uygulama tarafında yeniden dizilir:
      * açarken çalan şarkı başa alınır, kalanlar rastgele; kapatırken
      * orijinal (seçildiği andaki) sıra geri yüklenir.

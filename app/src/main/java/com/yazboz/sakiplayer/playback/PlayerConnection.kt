@@ -46,6 +46,8 @@ data class PlayerState(
     val repeatMode: Int = Player.REPEAT_MODE_OFF,
     /** Sıradaki en fazla 5 şarkı (Now Playing listesi için). */
     val upNext: List<UpNextEntry> = emptyList(),
+    /** Sıradaki toplam şarkı sayısı (son satırda "aşağı taşı" gösterilsin mi?). */
+    val queueSize: Int = 0,
 )
 
 /**
@@ -204,7 +206,7 @@ class PlayerConnection(context: Context) {
                 trackMap[id]?.let { track -> UpNextEntry(track, index) }
             }
         }
-        _state.value = _state.value.copy(upNext = entries)
+        _state.value = _state.value.copy(upNext = entries, queueSize = c.mediaItemCount)
     }
 
     // --- Komutlar ---
@@ -266,6 +268,36 @@ class PlayerConnection(context: Context) {
             return
         }
         controller.addMediaItem(track.toMediaItem(appContext.getString(R.string.unknown_artist)))
+    }
+
+    /**
+     * "Sıradaki" listesinden şarkı çıkarır (mutlak sıra indeksi). Çalan şarkı
+     * çıkarılmaz; liste [onTimelineChanged] ile kendiliğinden tazelenir.
+     * Çıkarılan şarkının kimliği döner (ViewModel orijinal sırayı eşitler).
+     */
+    fun removeQueueItem(queueIndex: Int): Long? {
+        val controller = controller ?: return null
+        if (queueIndex !in 0 until controller.mediaItemCount) return null
+        if (queueIndex == controller.currentMediaItemIndex) return null
+        val id = controller.getMediaItemAt(queueIndex).mediaId.toLongOrNull()
+        controller.removeMediaItem(queueIndex)
+        savePlaybackState()
+        return id
+    }
+
+    /**
+     * "Sıradaki" listesinde bir şarkıyı taşır. Hedef, çalan şarkının önüne
+     * geçemez (yalnızca sonraki şarkılar arasında yer değiştirilir).
+     */
+    fun moveQueueItem(from: Int, to: Int): Boolean {
+        val controller = controller ?: return false
+        val count = controller.mediaItemCount
+        val current = controller.currentMediaItemIndex
+        if (from !in 0 until count || to !in 0 until count || from == to) return false
+        if (from <= current || to <= current) return false
+        controller.moveMediaItem(from, to)
+        savePlaybackState()
+        return true
     }
 
     /** Uygulama düzeyinde karıştırma bayrağı (ExoPlayer shuffle'ı kullanılmıyor). */
